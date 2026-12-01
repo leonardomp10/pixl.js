@@ -29,7 +29,7 @@ void amiibolink_scene_menu_ver_on_enter(void *user_data) {
 
     mui_list_view_add_item(app->p_list_view, ICON_MODE, getLangString(_L_AMIIBOLINK_V1), (void *)BLE_AMIIBOLINK_VER_V1);
     mui_list_view_add_item(app->p_list_view, ICON_MODE, getLangString(_L_AMIIBOLINK_V2), (void *)BLE_AMIIBOLINK_VER_V2);
-    mui_list_view_add_item(app->p_list_view, ICON_MODE, getLangString(_L_AMILOOP), (void *)BLE_AMILOOP);
+    mui_list_view_add_item(app->p_list_view, ICON_MODE, "AmiLoop", (void *)BLE_AMILOOP);
     mui_list_view_add_item(app->p_list_view, ICON_BACK, getLangString(_L_MAIN_RETURN), (void *)-1);
 
     settings_data_t *p_settings = settings_get_data();

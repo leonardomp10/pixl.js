@@ -81,6 +81,14 @@ static inline void mui_anim_set_user_data(mui_anim_t* p_anim, void* user_data){
  */
 int32_t lv_anim_path_linear(const mui_anim_t * a);
 
+/* Rolagem de texto: parado MUI_TEXT_SCROLL_PAUSE ms e depois rola num sentido.
+ * Com auto_restart, a biblioteca inverte inicio/fim a cada rodada, entao o resultado e:
+ * espera, vai, espera, volta, espera, vai...
+ * Configure o tempo com MUI_TEXT_SCROLL_TIME(tempo do movimento). */
+#define MUI_TEXT_SCROLL_PAUSE 1200
+#define MUI_TEXT_SCROLL_TIME(move_ms) ((move_ms) + MUI_TEXT_SCROLL_PAUSE)
+int32_t mui_anim_path_text_scroll(const mui_anim_t * a);
+
 /**
  * Calculate the current value of an animation slowing down the start phase
  * @param a     pointer to an animation

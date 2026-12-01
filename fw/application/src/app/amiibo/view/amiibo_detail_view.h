@@ -10,6 +10,7 @@ typedef struct amiibo_detail_view_s amiibo_detail_view_t;
 typedef enum {
     AMIIBO_DETAIL_VIEW_EVENT_UPDATE,
     AMIIBO_DETAIL_VIEW_EVENT_MENU,
+    AMIIBO_DETAIL_VIEW_EVENT_BACK_LIST, // passou do primeiro/ultimo arquivo: volta para a lista
 } amiibo_detail_view_event_t;
 
 typedef void (*amiibo_detail_view_event_cb)(amiibo_detail_view_event_t event, amiibo_detail_view_t *p_view);
@@ -21,7 +22,11 @@ struct amiibo_detail_view_s {
     uint8_t focus;
     uint8_t max_ntags;
     string_t file_name;
+    const char *folder; // pasta atual (referencia ao texto do app; nao copia)
     amiibo_detail_view_event_cb event_cb;
+    mui_anim_t name_anim;   // rolagem do nome quando nao cabe na tela
+    int16_t name_offset;    // deslocamento atual da rolagem
+    uint16_t name_width;    // largura do nome para a qual a rolagem foi configurada
 };
 
 amiibo_detail_view_t *amiibo_detail_view_create();

@@ -7,7 +7,7 @@
 #define LIST_ANIM_SHORT_TIME 150
 #define LIST_ANIM_LONG_TIME 300
 
-static bool mui_list_view_anim_enabled() { return settings_get_data()->anim_enabled; }
+static bool mui_list_view_anim_enabled() { return true; } // animacao sempre ligada
 
 static uint16_t mui_list_view_get_utf8_width(const char *str) { return u8g2_GetUTF8Width(&(mui()->u8g2), str); }
 
@@ -19,7 +19,7 @@ static void mui_list_view_start_text_anim(mui_list_view_t *p_view) {
         if (focus_text_width > p_view->canvas_width - 13) {
             p_view->text_offset = 0;
             int32_t overflowed_width = focus_text_width - p_view->canvas_width + 20;
-            mui_anim_set_time(&p_view->text_anim, overflowed_width * 100);
+            mui_anim_set_time(&p_view->text_anim, MUI_TEXT_SCROLL_TIME(overflowed_width * 100));
             mui_anim_set_values(&p_view->text_anim, 0, -overflowed_width);
             mui_anim_set_auto_restart(&p_view->text_anim, true);
             mui_anim_start(&p_view->text_anim);
@@ -285,7 +285,7 @@ mui_list_view_t *mui_list_view_create() {
 
     mui_anim_init(&p_mui_list_view->text_anim);
     mui_anim_set_var(&p_mui_list_view->text_anim, p_mui_list_view);
-    mui_anim_set_path_cb(&p_mui_list_view->text_anim, lv_anim_path_linear);
+    mui_anim_set_path_cb(&p_mui_list_view->text_anim, mui_anim_path_text_scroll);
     mui_anim_set_exec_cb(&p_mui_list_view->text_anim, mui_list_view_text_anim_exec);
     mui_anim_set_time(&p_mui_list_view->text_anim, 200);
 

@@ -75,9 +75,8 @@ static int32_t ntag_read(vfs_driver_t *p_vfs_driver, const char *path, ntag_t *n
     }
 
     NRF_LOG_INFO("has_flag:%d flag:%d", meta.has_flags, meta.flags);
-    if (meta.has_flags && (meta.flags & VFS_OBJ_FLAG_READONLY)) {
-        ntag->read_only = true;
-    }
+    // somente leitura por padrao: o amiibo so aceita gravacao se tiver a marca "gravavel"
+    ntag->read_only = !(meta.has_flags && (meta.flags & VFS_OBJ_FLAG_WRITABLE));
 
     ntag_type_t tag_type = _ntag_type(obj.size);
     ntag->type = tag_type;
@@ -170,6 +169,7 @@ static bool amiibo_scene_amiibo_detail_reload_ntag(app_amiibo_t *app, const char
     }
     string_set_str(app->current_file, file_name);
     amiibo_detail_view_set_file_name(app->p_amiibo_detail_view, file_name);
+    app->p_amiibo_detail_view->folder = string_get_cstr(app->current_folder);
     amiibo_detail_view_set_ntag(app->p_amiibo_detail_view, &app->ntag);
     ntag_emu_set_tag(app->p_amiibo_detail_view->ntag);
 
@@ -230,6 +230,9 @@ static void app_amiibo_detail_view_on_event(amiibo_detail_view_event_t event, am
     app_amiibo_t *app = p_view->user_data;
     if (event == AMIIBO_DETAIL_VIEW_EVENT_MENU) {
         mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, AMIIBO_SCENE_AMIIBO_DETAIL_MENU);
+    } else if (event == AMIIBO_DETAIL_VIEW_EVENT_BACK_LIST) {
+        // mesmo efeito da opcao "voltar a lista de arquivos" do menu
+        mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, AMIIBO_SCENE_FILE_BROWSER);
     } else if (event == AMIIBO_DETAIL_VIEW_EVENT_UPDATE) {
         uint8_t focus = amiibo_detail_view_get_focus(app->p_amiibo_detail_view);
         amiibo_scene_amiibo_detail_reload_ntag(app, string_get_cstr(*string_array_get(app->amiibo_files, focus)));

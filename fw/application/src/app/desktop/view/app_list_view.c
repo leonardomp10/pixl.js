@@ -13,7 +13,7 @@
 #define ICON_ANIM_LONG_TIME 500
 #define ICON_ANIM_SHORT_TIME 200
 
-static bool mui_list_view_anim_enabled() { return settings_get_data()->anim_enabled; }
+static bool mui_list_view_anim_enabled() { return true; } // animacao sempre ligada
 static void app_list_view_icon_anim_exec(void *p, int32_t value) {
     app_list_view_t *p_view = (app_list_view_t *)p;
     p_view->icon_anim_value = value;

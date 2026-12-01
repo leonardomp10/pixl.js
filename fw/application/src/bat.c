@@ -45,8 +45,9 @@ static void bat_measure(chrg_data_t *p_chrg);
 void chrg_read(void *p_context) {
     uint8_t old_stats = chrg.stats;
     uint8_t old_level = chrg.level;
+    uint8_t old_percent = chrg.percent;
     bat_measure(&chrg);
-    if ((old_level != chrg.level || old_stats != chrg.stats) && chrg.callback != NULL) {
+    if ((old_level != chrg.level || old_stats != chrg.stats || old_percent != chrg.percent) && chrg.callback != NULL) {
         chrg.callback();
     }
 }
@@ -97,40 +98,77 @@ void saadc_uninit(void) {
 
 uint8_t bat_get_level(void) { return chrg.level; }
 
-void bat_measure(chrg_data_t *p_chrg) {
+uint8_t bat_get_percent(void) { return chrg.percent; }
 
-    nrf_saadc_value_t adc_value;
-    ret_code_t err_code;
-
-    saadc_init();
-    err_code = nrfx_saadc_sample_convert(ADC_CHANNEL, &adc_value);
-    APP_ERROR_CHECK(err_code);
-    saadc_uninit();
-
-    const float *p_voltage_map = NULL;
-    float voltage = 0.0f;
-    uint32_t level = 0;
-
-    // lipo mode
-    if (settings_get_data()->bat_mode) {
-        p_voltage_map = lipo_voltage_map;
-        voltage = 3.6f / 1024 * adc_value * 1.451f;
-    } else { // cr2032 mode
-        p_voltage_map = cr2032_voltage_map;
-        voltage = 3.6f / 1024 * adc_value;
-    }
-
-    for (uint32_t i = 0; i < BAT_LEVEL_NUM; i++) {
-        if (voltage >= p_voltage_map[i]) {
-            level = BAT_LEVEL_NUM - i - 1;
-            break;
+/* Porcentagem: interpolacao linear entre os mesmos 9 pontos de tensao usados
+ * originalmente para o icone (cada intervalo = 12,5%). */
+static uint8_t bat_voltage_to_percent(const float *map, float v) {
+    if (v >= map[0]) return 100;
+    if (v <= map[BAT_LEVEL_NUM - 1]) return 0;
+    for (uint32_t i = 0; i < BAT_LEVEL_NUM - 1; i++) {
+        if (v >= map[i + 1]) {
+            float frac = (v - map[i + 1]) / (map[i] - map[i + 1]);
+            return (uint8_t)(((BAT_LEVEL_NUM - 2 - i) + frac) * 100.0f / (BAT_LEVEL_NUM - 1) + 0.5f);
         }
     }
-    // char txt[32];
-    // sprintf(txt, "BAT: %d, %.02fV, %d", adc_value, voltage, level);
-    // NRF_LOG_INFO("%s", nrf_log_push(txt));
+    return 0;
+}
 
-    p_chrg->level = level;
-    p_chrg->voltage = voltage;
+#define BAT_SAMPLES 16      // leituras do ADC por medicao (media)
+#define BAT_SMOOTH 0.2f      // peso de cada medicao nova na suavizacao
+#define BAT_CHG_CONFIRM_S 10 // segundos seguidos com o cabo para a porcentagem poder subir
+
+void bat_measure(chrg_data_t *p_chrg) {
+    nrf_saadc_value_t adc_value;
+    ret_code_t err_code;
+    int32_t sum = 0;
+
+    // 1) media de varias leituras: reduz o ruido do ADC
+    saadc_init();
+    for (uint32_t i = 0; i < BAT_SAMPLES; i++) {
+        err_code = nrfx_saadc_sample_convert(ADC_CHANNEL, &adc_value);
+        APP_ERROR_CHECK(err_code);
+        sum += adc_value;
+    }
+    saadc_uninit();
+
+    const float *p_voltage_map;
+    float voltage = 3.6f / 1024 * ((float)sum / BAT_SAMPLES);
+    if (settings_get_data()->bat_mode) { // lipo mode
+        p_voltage_map = lipo_voltage_map;
+        voltage *= 1.451f;
+    } else { // cr2032 mode
+        p_voltage_map = cr2032_voltage_map;
+    }
+
+    // 2) suavizacao no tempo: picos de consumo nao aparecem
+    //    (p_chrg->voltage guarda a tensao suavizada; 0 = primeira medicao)
+    bool first = (p_chrg->voltage <= 0.0f);
+    if (first) {
+        p_chrg->voltage = voltage;
+    } else {
+        p_chrg->voltage += (voltage - p_chrg->voltage) * BAT_SMOOTH;
+    }
+
     p_chrg->stats = nrf_gpio_pin_read(CHRG_PIN);
+
+    // 3) porcentagem monotonica, partindo sempre do valor ja mostrado:
+    //    - carregando ha BAT_CHG_CONFIRM_S segundos seguidos: so sobe
+    //    - nos demais casos: so desce
+    //    (o icone de carregando usa o pino direto e aparece logo; so a
+    //     contagem espera, para cabo conectado por instantes nao mexer no numero)
+    if (get_stats()) {
+        if (p_chrg->chg_secs < BAT_CHG_CONFIRM_S) p_chrg->chg_secs++;
+    } else {
+        p_chrg->chg_secs = 0;
+    }
+    uint8_t percent = bat_voltage_to_percent(p_voltage_map, p_chrg->voltage);
+    if (first) {
+        p_chrg->percent = percent;
+    } else if (p_chrg->chg_secs >= BAT_CHG_CONFIRM_S ? (percent > p_chrg->percent) : (percent < p_chrg->percent)) {
+        p_chrg->percent = percent;
+    }
+
+    // icone derivado da porcentagem: os dois sempre concordam
+    p_chrg->level = (uint8_t)(p_chrg->percent * (BAT_LEVEL_NUM - 1) / 100);
 }

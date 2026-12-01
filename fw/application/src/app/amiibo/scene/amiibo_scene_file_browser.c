@@ -39,7 +39,8 @@ static void amiibo_scene_file_browser_reload_folders(app_amiibo_t *app) {
     vfs_obj_t obj;
 
     mui_list_view_clear_items(app->p_list_view);
-    if (string_cmp_str(app->current_folder, "/") == 0) {
+    const bool is_root = string_cmp_str(app->current_folder, "/") == 0;
+    if (is_root) {
         mui_list_view_add_item(app->p_list_view, ICON_HOME, _T(MAIN_MENU), (void *)FOLDER_LIST_PARENT);
     } else {
         mui_list_view_add_item(app->p_list_view, ICON_BACK, "..", (void *)FOLDER_LIST_PARENT);
@@ -55,6 +56,10 @@ static void amiibo_scene_file_browser_reload_folders(app_amiibo_t *app) {
             memset(&meta, 0, sizeof(vfs_meta_t));
             vfs_meta_decode(obj.meta, sizeof(obj.meta), &meta);
             if (meta.has_flags && (meta.flags & VFS_OBJ_FLAG_HIDDEN)) {
+                continue;
+            }
+            // esconde arquivos de sistema da raiz
+            if (is_root && (strcmp(obj.name, "key_retail.bin") == 0 || strcmp(obj.name, "settings.bin") == 0)) {
                 continue;
             }
             uint16_t icon = obj.type == VFS_TYPE_DIR ? ICON_FOLDER : ICON_FILE;
@@ -84,7 +89,8 @@ static void amiibo_scene_file_browser_on_selected(mui_list_view_event_t event, m
                 struct cwk_segment segment;
                 const char *folder_cstr = string_get_cstr(app->current_folder);
                 cwk_path_get_last_segment(folder_cstr, &segment);
-                string_left(app->current_folder, segment.begin - folder_cstr);
+                // corta tambem a barra antes do ultimo nome (sem barra no final do caminho)
+                string_left(app->current_folder, segment.begin > folder_cstr ? segment.begin - folder_cstr - 1 : 0);
                 if (string_size(app->current_folder) == 0) {
                     string_cat_str(app->current_folder, "/");
                 }

@@ -97,6 +97,8 @@
 #include "cache.h"
 #include "i18n/language.h"
 #include "settings.h"
+#include "fake_sleep.h"
+#include "allmiibo_logo.h"
 
 #define APP_SCHED_MAX_EVENT_SIZE 4 /**< Maximum size of scheduler events. */
 #define APP_SCHED_QUEUE_SIZE 16    /**< Maximum number of events in the scheduler queue. */
@@ -168,6 +170,11 @@ static bool shutdown_handler(nrf_pwr_mgmt_evt_t event) {
         settings_save();
 
         hal_spi_flash_sleep();
+
+        // Sono falso (para placas que cortam a energia em System OFF)
+        if (settings_get_data()->fake_sleep_level > 0) {
+            fake_sleep_run(); // nao retorna
+        }
 
         err_code = bsp_wakeup_button_enable(BTN_ID_SLEEP);
         APP_ERROR_CHECK(err_code);
@@ -291,6 +298,17 @@ int main(void) {
 
     mui_t *p_mui = mui();
     mui_init(p_mui);
+
+    // Tela de inicializacao (ao ligar e ao acordar por botao; pulada ao acordar
+    // por NFC para nao atrasar a resposta ao leitor)
+    if (!(wakeup_reason & NRF_POWER_RESETREAS_NFC_MASK)) {
+        u8g2_t *p_u8g2 = &p_mui->u8g2;
+        u8g2_ClearBuffer(p_u8g2);
+        u8g2_DrawXBM(p_u8g2, (p_mui->screen_width - ALLMIIBO_LOGO_W) / 2, (p_mui->screen_height - ALLMIIBO_LOGO_H) / 2,
+                     ALLMIIBO_LOGO_W, ALLMIIBO_LOGO_H, allmiibo_logo_bits);
+        u8g2_SendBuffer(p_u8g2);
+        nrf_delay_ms(1200);
+    }
 
     mini_app_launcher_t *p_launcher = mini_app_launcher();
     mini_app_launcher_init(p_launcher, wakeup_reason);

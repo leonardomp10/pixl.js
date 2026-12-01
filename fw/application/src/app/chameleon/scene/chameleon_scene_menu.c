@@ -99,7 +99,7 @@ void chameleon_scene_menu_on_enter(void *user_data) {
     strcpy(buff, "[");
     tag_helper_format_uid(buff + 1, coll_res->uid, *(coll_res->size));
     strcat(buff, "]");
-    mui_list_view_add_item_ext(app->p_list_view, ICON_DATA, _T(APP_CHAMELEON_CARD_ID), buff, (void *)-1);
+    mui_list_view_add_item_ext(app->p_list_view, ICON_DATA, "ID", buff, (void *)-1);
 
     sprintf(buff, "[%s]", tag_name->long_name);
     mui_list_view_add_item_ext(app->p_list_view, ICON_FAVORITE, _T(APP_CHAMELEON_CARD_TYPE), buff,

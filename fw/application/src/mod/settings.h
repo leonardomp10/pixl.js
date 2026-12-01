@@ -24,7 +24,7 @@ typedef struct {
     bool show_mem_usage;
     uint8_t lcd_backlight;
     uint8_t oled_contrast;
-    bool anim_enabled;
+    bool anim_enabled; // nao usado: animacao sempre ligada
     bool qrcode_enabled;
     Language language;
     uint8_t amiidb_data_slot_num;
@@ -33,6 +33,8 @@ typedef struct {
     uint8_t amiidb_sort_column;
     uint8_t chameleon_slot_num; // chameleon available slot count (8-50)
     ble_amiibolink_mode_t amiibolink_mode; // user's preferred AmiiboLink mode (0 = not set, use default)
+    uint8_t fake_sleep_level; // Sleep Mode: 0 = Default (System OFF); 1 = Alternative (ver fake_sleep.h)
+    uint8_t amiibo_name_file; // Amiibo Emulator: 0 = nome do banco de dados (padrao), 1 = nome do arquivo
 } settings_data_t;
 
 int32_t settings_init();

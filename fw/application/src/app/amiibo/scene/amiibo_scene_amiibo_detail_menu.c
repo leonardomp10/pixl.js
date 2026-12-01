@@ -46,10 +46,13 @@ static ret_code_t amiibo_scene_amiibo_detail_set_readonly(app_amiibo_t *app, boo
     vfs_meta_decode(obj.meta, sizeof(obj.meta), &meta);
 
     meta.has_flags = true;
+    // grava as duas marcas: "gravavel" (usada aqui) e "somente leitura" (usada pelo firmware oficial)
     if (readonly) {
         meta.flags |= VFS_OBJ_FLAG_READONLY;
+        meta.flags &= ~VFS_OBJ_FLAG_WRITABLE;
     } else {
         meta.flags &= ~VFS_OBJ_FLAG_READONLY;
+        meta.flags |= VFS_OBJ_FLAG_WRITABLE;
     }
 
     vfs_meta_encode(meta_buf, sizeof(meta_buf), &meta);

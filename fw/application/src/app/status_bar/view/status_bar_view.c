@@ -1,12 +1,22 @@
 #include "status_bar_view.h"
 #include "bat.h"
 #include "app_status_bar.h"
+#include "mui_conf.h"
+#include <stdio.h>
 
 static void chrg_callback(void) {
     mui_update(mui());
 }
 
 static void status_bar_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) {
+    // Porcentagem da bateria, alinhada a direita, logo antes do icone de
+    // carregando (se estiver carregando) ou do icone da bateria
+    char txt[6];
+    snprintf(txt, sizeof(txt), "%d%%", bat_get_percent());
+    mui_canvas_set_font(p_canvas, MUI_FONT_SMALL);
+    uint8_t right = get_stats() ? 99 : 106; // mesmo vao (4 px) antes do raio e da bateria
+    mui_canvas_draw_utf8(p_canvas, right - mui_canvas_get_utf8_width(p_canvas, txt), 8, txt);
+
     mui_canvas_set_font(p_canvas, u8g2_font_siji_t_6x10);
 
     if (get_stats()) {

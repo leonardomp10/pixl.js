@@ -12,6 +12,7 @@ typedef enum {
     VFS_OBJ_FLAG_HIDDEN = 1 << 0,
     VFS_OBJ_FLAG_SYSTEM = 1 << 1,
     VFS_OBJ_FLAG_READONLY = 1 << 2,
+    VFS_OBJ_FLAG_WRITABLE = 1 << 3, // amiibo: gravavel (sem ela, o padrao e somente leitura)
 } vfs_obj_flags_t;
 
 typedef enum {

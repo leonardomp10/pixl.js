@@ -32,6 +32,15 @@ static int32_t lv_anim_path_cubic_bezier(const mui_anim_t * a, int32_t x1, int32
 }
 
 
+int32_t mui_anim_path_text_scroll(const mui_anim_t * a)
+{
+    int32_t move = (int32_t)a->time - MUI_TEXT_SCROLL_PAUSE;
+    int32_t t = (int32_t)a->act_time - MUI_TEXT_SCROLL_PAUSE;
+    if (move <= 0 || t < 0) return a->start_value;                              // parado
+    if (t >= move) return a->end_value;
+    return a->start_value + (a->end_value - a->start_value) * t / move;        // rolando
+}
+
 int32_t lv_anim_path_linear(const mui_anim_t * a)
 {
     /*Calculate the current step*/
